@@ -19,10 +19,16 @@
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
     "./roster": "./roster.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./authoring": "./authoring.js",
+    "./roster-meta": "./roster-meta.js"
   },
   "files": [
     "index.js",
+    "governance.js",
+    "roster-meta.js",
+    "authoring-core.js",
+    "authoring.js",
     "client.js",
     "cordis.patch.yml",
     "roster.json",
@@ -34,8 +40,8 @@
   ],
   "icon": "./icon.svg",
   "scripts": {
-    "validate": "node scripts/validate-preset.mjs && node scripts/validate-roster.mjs",
-    "test": "node scripts/test-validator.mjs"
+    "validate": "node scripts/validate-preset.mjs && node scripts/validate-roster.mjs && node scripts/sync-roster.mjs && node --check client.js && node --check index.js && node --check governance.js && node --check authoring.js && node --check authoring-core.js && node --check roster-meta.js",
+    "test": "node scripts/test-validator.mjs && node scripts/test-governance.mjs && node scripts/test-authoring.mjs && node scripts/test-authoring-host.mjs && node scripts/test-client-envelope.mjs"
   },
   "engines": {
     "dsh": "^0.3.0-rc.5"
@@ -55,7 +61,8 @@
         "@deepseek-ai/dsh-client-ui-session-status",
         "@deepseek-ai/dsh-client-ui-sidebar-right",
         "@deepseek-ai/dsh-client-ui-slots",
-        "@deepseek-ai/dsh-client-ui-workspace"
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-api-remotes"
       ]
     }
   },

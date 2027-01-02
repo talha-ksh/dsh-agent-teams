@@ -246,6 +246,17 @@ if (!master) {
   }
 }
 
+// Authoring and delegation approval belong to the master only. They must not
+// be visible to team leads or leaves.
+const authoringId = 'team-authoring';
+const authoringName = '@noctyx-devs/dsh-agent-teams/authoring';
+const authoringRows = presets.filter((preset) => preset.plugins.some((plugin) => plugin.id === authoringId || plugin.name === authoringName));
+if (!authoringRows.some((preset) => preset.id === 'lead-orchestrator')) {
+  fail('master: missing the master-only Agent Teams authoring plugin');
+}
+for (const preset of authoringRows) {
+  if (preset.id !== 'lead-orchestrator') fail(preset.id + ': Agent Teams authoring must not be mounted outside the master');
+}
 // 5. Each team lead spawns exactly its own members, and no member can spawn.
 const members = presets.filter((p) => p.id !== 'lead-orchestrator' && !EXPECTED_TEAMS.includes(p.id));
 const leads = presets.filter((p) => EXPECTED_TEAMS.includes(p.id));
@@ -287,7 +298,28 @@ for (const member of members) {
   if (!claimed.has(member.id)) fail(`${member.id}: not reachable from any team lead`);
 }
 
-// 7. The master must not mount a second Agent Team service. It re-registers
+// 7. Role capability boundaries are intentional, not cosmetic persona prose.
+const pluginOf = (preset, id) => preset.plugins.find((plugin) => plugin.id === id);
+const requireAbsent = (presetId, pluginIds, label) => {
+  const preset = presets.find((item) => item.id === presetId);
+  if (!preset) return;
+  for (const pluginId of pluginIds) {
+    if (pluginOf(preset, pluginId)) fail(label + ': ' + presetId + ' must not mount ' + pluginId);
+  }
+};
+requireAbsent('research-scout', ['tool-cordis', 'tool-document', 'tool-schedule', 'present', 'tool-pwsh'], 'research capability boundary');
+requireAbsent('eng-reviewer', ['tool-bash', 'tool-pwsh', 'tool-schedule', 'tool-cordis', 'present', 'tool-document', 'tool-ask-user'], 'reviewer capability boundary');
+requireAbsent('docs-writer', ['tool-bash', 'tool-pwsh'], 'writer capability boundary');
+const reviewer = presets.find((item) => item.id === 'eng-reviewer');
+if (reviewer) {
+  const fsTool = pluginOf(reviewer, 'tool-fs');
+  if (!fsTool) fail('eng-reviewer: read-only review requires tool-fs for source reads');
+  else for (const key of ['write', 'edit', 'applyPatch']) if (fsTool.config?.[key] !== 'false') fail('eng-reviewer: tool-fs ' + key + ' must be explicitly false');
+  const prefix = pluginOf(reviewer, 'persona')?.config?.prefix ?? '';
+  if (!/strictly read-only/i.test(prefix) || /write the deliverable at the path/i.test(prefix)) fail('eng-reviewer: persona must promise read-only review and no file deliverable');
+}
+
+// 8. The master must not mount a second Agent Team service. It re-registers
 //    `agentTeams`, which the Host root already provides, and the resulting
 //    activation failure hides the preset from the picker.
 for (const preset of presets) {
@@ -295,7 +327,7 @@ for (const preset of presets) {
   if (team) fail(`${preset.id}: mounts @deepseek-ai/dsh-agent-team, which the Host root already provides`);
 }
 
-// 8. A row that injects a service the preset does not provide leaves the preset
+// 9. A row that injects a service the preset does not provide leaves the preset
 //    pending, which hides it from the picker. Known offenders are listed here
 //    because the inject metadata is not available without a DSH installation.
 const NEEDS_EXTERNAL_SERVICE = new Map([
@@ -310,7 +342,7 @@ for (const preset of presets) {
   }
 }
 
-// 9. Every non-empty line at column 0 must be a top-level `- insert:` row.
+// 10. Every non-empty line at column 0 must be a top-level `- insert:` row.
 //
 // This file is a list of `- insert:` entries, so nothing else belongs at
 // column 0. A line there that is not one is almost always a block scalar that

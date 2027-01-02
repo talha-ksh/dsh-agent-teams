@@ -1,6 +1,6 @@
 {
   "$schema": "./roster.schema.json",
-  "comment": "The roster metadata the UI renders. Colour encodes the team, so a member's hue identifies its parent at a glance; the emoji encodes the role. Every colour is a muted value that sits inside the Minimal Dark palette rather than competing with it.",
+  "comment": "The static roster metadata rendered by the UI. Team and palette keys remain available for grouping and authoring, while the panel deliberately uses neutral monograms and one restrained accent instead of emoji or per-team colour chrome.",
   "palette": {
     "steel": "#a8bddf",
     "blue": "#7fa8d9",
@@ -18,8 +18,15 @@
       "emoji": "🧭",
       "color": "steel",
       "vibe": "Routes the work, sets the contracts, integrates what survives verification.",
-      "tools": "read, search, web, task board, delegation",
-      "spawns": ["team-research", "team-engineering", "team-analysis", "team-design", "team-qa", "team-docs"]
+      "tools": "read, search, web, task board, delegation, role authoring",
+      "spawns": [
+        "team-research",
+        "team-engineering",
+        "team-analysis",
+        "team-design",
+        "team-qa",
+        "team-docs"
+      ]
     },
     {
       "id": "team-research",
@@ -29,7 +36,10 @@
       "color": "blue",
       "vibe": "Finds the evidence and refuses to assert what it cannot cite.",
       "tools": "read, search, web, delegation",
-      "spawns": ["research-scout", "research-analyst"]
+      "spawns": [
+        "research-scout",
+        "research-analyst"
+      ]
     },
     {
       "id": "team-engineering",
@@ -39,7 +49,10 @@
       "color": "indigo",
       "vibe": "Scoped implementation, reviewed before it lands.",
       "tools": "read, write, shell, tests, delegation",
-      "spawns": ["eng-coder", "eng-reviewer"]
+      "spawns": [
+        "eng-coder",
+        "eng-reviewer"
+      ]
     },
     {
       "id": "team-analysis",
@@ -49,7 +62,10 @@
       "color": "teal",
       "vibe": "Measures first, then argues from the numbers.",
       "tools": "read, shell, data, delegation",
-      "spawns": ["analysis-data", "analysis-model"]
+      "spawns": [
+        "analysis-data",
+        "analysis-model"
+      ]
     },
     {
       "id": "team-design",
@@ -59,7 +75,10 @@
       "color": "violet",
       "vibe": "Structure and wording, judged at the screen rather than in the abstract.",
       "tools": "read, write, delegation",
-      "spawns": ["design-ux", "design-content"]
+      "spawns": [
+        "design-ux",
+        "design-content"
+      ]
     },
     {
       "id": "team-qa",
@@ -69,7 +88,10 @@
       "color": "amber",
       "vibe": "Tries to break it, then reports what actually happened.",
       "tools": "read, shell, tests, delegation",
-      "spawns": ["qa-tester", "qa-verifier"]
+      "spawns": [
+        "qa-tester",
+        "qa-verifier"
+      ]
     },
     {
       "id": "team-docs",
@@ -79,9 +101,11 @@
       "color": "green",
       "vibe": "The written deliverable, assembled and checked against the evidence.",
       "tools": "read, write, delegation",
-      "spawns": ["docs-writer", "docs-editor"]
+      "spawns": [
+        "docs-writer",
+        "docs-editor"
+      ]
     },
-
     {
       "id": "research-scout",
       "kind": "member",
@@ -89,7 +113,7 @@
       "emoji": "🔎",
       "color": "blue",
       "vibe": "Sweeps sources and extracts the passages that matter.",
-      "tools": "search, web, read"
+      "tools": "search, web, read, scoped writes"
     },
     {
       "id": "research-analyst",
@@ -98,7 +122,7 @@
       "emoji": "🧠",
       "color": "blue",
       "vibe": "Turns scattered sources into one cited, defensible answer.",
-      "tools": "read, write"
+      "tools": "read, web, citations, write"
     },
     {
       "id": "eng-coder",
@@ -107,7 +131,7 @@
       "emoji": "⌨️",
       "color": "indigo",
       "vibe": "Implements one scoped change and runs its checks.",
-      "tools": "read, write, shell"
+      "tools": "read, write, shell, tests"
     },
     {
       "id": "eng-reviewer",
@@ -116,7 +140,7 @@
       "emoji": "👁️",
       "color": "indigo",
       "vibe": "Reads the diff and ranks the defects. Writes nothing.",
-      "tools": "read, search"
+      "tools": "read, search (read-only)"
     },
     {
       "id": "analysis-data",
@@ -125,7 +149,7 @@
       "emoji": "🗃️",
       "color": "teal",
       "vibe": "Collects, cleans and summarises data reproducibly.",
-      "tools": "read, shell"
+      "tools": "read, shell, data, write"
     },
     {
       "id": "analysis-model",
@@ -134,7 +158,7 @@
       "emoji": "📐",
       "color": "teal",
       "vibe": "Stress-tests the reasoning until it breaks or holds.",
-      "tools": "read, write"
+      "tools": "read, write, structured analysis"
     },
     {
       "id": "design-ux",
@@ -143,7 +167,7 @@
       "emoji": "🧩",
       "color": "violet",
       "vibe": "Structure, states and interaction, including the ones nobody planned.",
-      "tools": "read, write"
+      "tools": "read, write, design assets"
     },
     {
       "id": "design-content",
@@ -152,7 +176,7 @@
       "emoji": "✍️",
       "color": "violet",
       "vibe": "Names, labels and copy, with the reasoning behind each word.",
-      "tools": "read, write"
+      "tools": "read, write, content"
     },
     {
       "id": "qa-tester",
@@ -161,7 +185,7 @@
       "emoji": "🧯",
       "color": "amber",
       "vibe": "Executes the checks and reproduces the failures.",
-      "tools": "read, shell"
+      "tools": "read, shell, tests"
     },
     {
       "id": "qa-verifier",
@@ -170,7 +194,7 @@
       "emoji": "✅",
       "color": "amber",
       "vibe": "Re-checks claimed fixes and disputed results, independently.",
-      "tools": "read, shell"
+      "tools": "read, shell, independent tests"
     },
     {
       "id": "docs-writer",
@@ -179,7 +203,7 @@
       "emoji": "📄",
       "color": "green",
       "vibe": "Drafts one scoped section from verified facts only.",
-      "tools": "read, write"
+      "tools": "read, write, document"
     },
     {
       "id": "docs-editor",
@@ -188,7 +212,7 @@
       "emoji": "🪶",
       "color": "green",
       "vibe": "Verifies and unifies the assembled document.",
-      "tools": "read, write"
+      "tools": "read, write, document, review"
     }
   ]
 }

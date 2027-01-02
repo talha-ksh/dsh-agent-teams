@@ -22,6 +22,31 @@ const source = readFileSync(PATCH, 'utf8').replace(/\r\n/g, '\n');
 
 const cases = [
   {
+    name: 'research scout regains a forbidden capability',
+    mutate: (text) => { const at=text.indexOf('id: research-scout'); const insertAt=text.indexOf('\n',text.indexOf('plugins:',at))+1; return text.slice(0,insertAt)+"          - id: tool-cordis\n            name: '@deepseek-ai/dsh-tool-cordis'\n"+text.slice(insertAt); },
+    expect: /research capability boundary: research-scout must not mount tool-cordis/,
+  },
+  {
+    name: 'engineering reviewer regains filesystem writes',
+    mutate: (text) => { const at=text.indexOf('id: eng-reviewer'); const start=text.indexOf('write: false',at); if(start<0) throw new Error('reviewer write:false missing'); return text.slice(0,start)+text.slice(start).replace('write: false','write: true'); },
+    expect: /eng-reviewer: tool-fs write must be explicitly false/,
+  },
+  {
+    name: 'documentation writer regains shell access',
+    mutate: (text) => { const at=text.indexOf('id: docs-writer'); const insertAt=text.indexOf('\n',text.indexOf('plugins:',at))+1; return text.slice(0,insertAt)+"          - id: tool-bash\n            name: '@deepseek-ai/dsh-tool-bash'\n"+text.slice(insertAt); },
+    expect: /writer capability boundary: docs-writer must not mount tool-bash/,
+  },
+  {
+    name: 'a leaf gains the master-only role-authoring tools',
+    mutate: (text) => {
+      const marker = 'id: research-scout';
+      const at = text.indexOf(marker);
+      if (at < 0) throw new Error('research-scout not found');
+      const insertAt = text.indexOf('\n', text.indexOf('plugins:', at)) + 1;
+      return text.slice(0, insertAt) + "          - id: team-authoring\n            name: '@noctyx-devs/dsh-agent-teams/authoring'\n" + text.slice(insertAt);
+    },
+    expect: /Agent Teams authoring must not be mounted outside the master/,
+  },  {
     name: 'master loses its allowlist',
     mutate: (text) => text.replace(
       /(allowedAgentPresets:\n(?:\s+- team-[a-z-]+\n)+)/,

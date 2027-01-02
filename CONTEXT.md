@@ -17,12 +17,12 @@ One DSH bundle, `@noctyx-devs/dsh-agent-teams`, containing two halves:
 | Half | File | What it is |
 |---|---|---|
 | **Host** | `cordis.patch.yml` | 19 agent-preset declarations: 1 master, 6 team leads, 12 leaf members. Pure YAML, no code. |
-| **Browser** | `client.js` | A right-sidebar panel with four views (Tree, Flow, Roster, Coordination), 2,768 lines, no build step, no JSX. |
+| **Browser** | `client.js` | A right-sidebar panel with four views (Tree, Flow, Roster, Coordination), 3,053 lines, no build step, no JSX. |
 
-`index.js` is a documented no-op host entry; `roster.json` holds per-agent metadata
+`index.js` installs the host-side approval policy; `governance.js` classifies risky actions; `roster.json` holds per-agent metadata
 for the UI; `scripts/` holds validators; `.github/workflows/ci.yml` runs them.
 
-Measured: 19 preset rows, 351 plugin rows, 1,930 lines of patch. Client: 2,768 lines,
+Measured: 19 preset rows, 288 plugin rows, 1,807 lines of patch. Client: 3,053 lines,
 four views, 170 i18n keys. Eight commits, CI green on all of them.
 
 ### Why it is one package and not two
@@ -67,22 +67,22 @@ Measured tool counts (plugin rows per preset):
 
 | Level | Count | Rows |
 |---|---|---|
-| Master (`lead-orchestrator`) | 21 | `tool-agent-team`, `persona`, `agent-instructions`, `time-context`, `tool-fs`, `tool-fs-search`, `tool-schedule`, `skill-filesystem`, `tool-skill`, `command-goal`, `tool-goal`, `planning`, `compaction`, `tool-subagent-control`, `tool-subagent`, `tool-web`, `tool-ask-user`, `tool-todo`, `tool-cordis`, `present`, `tool-document` |
-| Lead (any `team-*`) | 23 | the master's set minus `tool-agent-team`, plus `tool-bash`, `tool-pwsh`, `tool-jobs` |
-| Leaf (any member) | 16 | persona, instructions, time, bash, pwsh, fs, fs-search, schedule, skill, skill-filesystem, web, ask-user, todo, cordis, present, document |
+| Master (`lead-orchestrator`) | 22 | `tool-agent-team`, `persona`, `agent-instructions`, `time-context`, `tool-fs`, `tool-fs-search`, `tool-schedule`, `skill-filesystem`, `tool-skill`, `command-goal`, `tool-goal`, `planning`, `compaction`, `tool-subagent-control`, `tool-subagent`, `tool-web`, `tool-ask-user`, `team-authoring`, `tool-todo`, `tool-cordis`, `present`, `tool-document` |
+| Lead (any `team-*`) | 23 | the master's set minus `tool-agent-team` and `team-authoring`, plus `tool-bash`, `tool-pwsh`, `tool-jobs` |
+| Leaf (any member) | 9–14 | Role-specific compositions. The scout, reviewer, writer, analyst, designers, QA members and coders now have distinct capability sets. |
 
-### The largest structural gap in this repository
+### Role differentiation — current state
 
-**Measured: all 12 leaves have byte-identical tool sets, and all 6 leads have
-identical tool sets.** The only thing distinguishing `research-scout` from
-`eng-reviewer` is persona prose.
+The six built-in leads still share their common coordinator toolset. The twelve
+built-in leaf presets now have role-specific capability sets, measured at 9–14
+plugin rows each. The research scout has no runtime/configuration, document,
+schedule, presentation or PowerShell tools; the engineering reviewer is
+read-only; the documentation writer has no shell. The preset validator checks
+that personas do not promise capabilities removed from their tool composition.
 
-So the hierarchy is enforced structurally (allowlists, depth), but the *roles* are
-not differentiated structurally at all. A research scout holds `tool-cordis`,
-`tool-document`, `tool-schedule` and `present`, none of which it needs. This is
-the single clearest near-term improvement available, and the competitor
-`@delthin/dsh-agent-roles` does it properly (per-role tool allowlists, ordered
-model fallback chains).
+Custom roles inherit a known-good preset of the same kind and may only remove
+tools or narrow retained tool configuration. The authoring validator rejects
+additional plugin rows and reconfiguration of inherited capabilities.
 
 ---
 
@@ -94,8 +94,8 @@ Four views in a `ViewSwitcher`, in the right sidebar.
 |---|---|---|
 | **Tree** | Hierarchy: master card, agents indented by depth with one guide rail per ancestor level, level badges, three visual weights | `buildModel` over the session's subagent projections |
 | **Flow** | The same tree as a node-and-edge diagram: orthogonal elbow edges measured from rendered nodes, coloured by child state, animated only toward running agents | same |
-| **Roster** | All 19 agents as cards with avatars, remit, tools and spawns, grouped master → teams → members. Colour encodes the team, emoji encodes the role. Live agents keep a full card; others collapse to a clickable row. | `ROSTER` (embedded from `roster.json`) joined with live state |
-| **Coordination** | Three sections: peer message flow (`from → to`, counts, master-dominance flag at ≥60%), escalation log (messages to the root, capped at 20), and the contract graph (always a diagram, ≤24 tasks, `blockedBy` edges, interface tasks double-bordered) | `tool/call` events for `send_message`; the `agentTeam` board projection |
+| roster.json | Canonical shipped agent metadata: role identity, grouping keys, remit, tools and spawns. |
+| **Coordination** | Four sections: action audit, peer message flow, escalation log, and the contract graph. Audit data comes from persisted Session events; coordination data comes from send_message events and the agentTeam board. |
 
 **Token cost** is read from the real `tokenUsage` projection
 (`uncachedInputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`) and
@@ -168,7 +168,7 @@ presets activate. The panel registers in `sidebar.right.pane.tab` as
 
 | # | Limitation | Detail |
 |---|---|---|
-| 1 | **No per-role capability differentiation** | All 12 leaves and all 6 leads have identical tool sets. See §3. |
+| 1 | **Per-role capability differentiation** | Role-specific leaf tool allowlists are implemented on the current branch; live picker activation remains unverified. |
 | 2 | **Concurrency ceiling of 8** | `maxActiveSubagents` defaults to 8, **per subagent tree, shared by all descendants**. So 19 preset types exist but at most 8 descendants run at once, and the master draws from the same pool. Raising it is one volatile config field on the `subagent` service. |
 | 3 | **`subagent_fork` bypasses the allowlist** | `tool-subagent-fork` sits on the Host plane with no `allowedAgentPresets`, so a master-preset agent also sees a fork tool that accepts no preset and inherits the master's composition. Its depth cap resolves to the service default `1`, so it fires only from depth 0. Closing it means disabling a Host-scope row, which affects every session. |
 | 4 | **No capability probe** | The personas assume the Agent Team service is present. If it is off, the master will try to write tasks and fail in a way that reads as a model error rather than a configuration gap. `michengai` degrades to plain subagents instead. |
@@ -176,7 +176,7 @@ presets activate. The panel registers in `sidebar.right.pane.tab` as
 | 6 | **No attempt fencing in data** | Attempt numbers live in task prose. A real fence needs a field on the task record. |
 | 7 | **No builder≠verifier enforcement** | "Never self-approve" is a persona rule. `contexera` enforces it structurally. |
 | 8 | **Teams evaporate with the session** | No durability. `contexera` persists members across restarts. |
-| 9 | **Roster is fixed at 19** | No authoring flow yet. See §9. |
+| 9 | **The shipped roster baseline is 19** | Custom role rows are written into the active profile through the master-only authoring flow and merged into the panel dynamically. Runtime DSH verification is still pending. |
 
 ### Data-shape corrections already discovered
 
@@ -241,40 +241,36 @@ The user chose these after being offered options with tradeoffs.
 
 | Decision | Chosen |
 |---|---|
-| Roster growth | Author new members **in the app** (chat draft **and** a form) |
+| Roster growth | Author custom leads and members in chat, confirm the draft, then separately approve the parent link |
 | Opening view | Live if anything is running, else the roster |
 | Coordination surfaces | All four (built) |
 | Starting work | Hybrid: auto-start mechanical only |
-| Avatar style | Emoji on a tinted tile (built) |
+| Avatar style | Neutral monogram tile and one restrained accent (built) |
 | Contract graph | **Always a diagram**, never a list |
 | Cost display | Per agent, on hover or expand |
 | Density | Expand the live agent, collapse the rest (built) |
 | Build order | The three safe surfaces first (built) |
 
-### Authoring — the largest remaining build
+### Authoring — implemented; live DSH verification pending
 
-Flow: describe a role in chat → the model drafts the preset row and the roster
-entry → a confirmation card shows both → on confirm, write both → reload.
+Flow: describe a role in chat → the master drafts a preset row and its
+embedded roster entry → a native approval card shows both → on confirm,
+ctx.get('configEditor') inserts the row and DSH's Loader reconciles the
+profile → the preset is checked for activation.
 
-What it needs, in order:
-1. A writer for the preset row. The `configEditor` service exists
-   (`ctx.get('configEditor')`) and is the supported way to change a profile's
-   patch — **never rewrite `cordis.patch.yml` by hand**.
-2. The roster entry written in the same transaction, so the card and the preset
-   cannot drift.
-3. Both validators run **before** the write (reject a bad draft) and **after**
-   (prove the result is still consistent).
-4. A reload path. A preset only appears once its bundle reloads.
-5. A confirmation gate. Their plugin gates this behind a native Ask card; that
-   gate is what stops a draft becoming a live agent by accident.
-6. **The allowlist question.** A newly authored preset is useless unless the
-   master's `allowedAgentPresets` also gains it. Widening an agent's own
-   delegation boundary at runtime is a genuine escalation path — it should be a
-   separate, explicit, user-confirmed step, never an automatic consequence.
+The preset and roster entry are validated before and after the write. New
+roles are created without tool-subagent or tool-subagent-control. A separate
+native approval flow adds exactly one parent-to-child allowedAgentPresets
+edge and updates the parent's persona boundary. A member must belong to its
+selected lead; the master may authorize only a lead. Creation does not
+widen the static master's allowlist.
 
-**Unverified:** whether a preset added at runtime appears in the picker without a
-full restart. If it does not, the flow must say so rather than pretending.
+Custom roster metadata is embedded in the preset row and read from DSH's
+preset registry. The package's shipped cordis.patch.yml is never edited
+during authoring.
 
+**Live verification pending:** check authoring tools, runtime picker
+visibility, approval cards and reload behaviour in DSH 0.3.0-rc.5.
 ---
 
 ## 10. Verification commands
@@ -287,16 +283,16 @@ bundle's `!!js` expressions are never evaluated.
 node scripts/validate-preset.mjs    # structural graph: ids, orders, allowlists, closed graph
 node scripts/validate-roster.mjs    # roster.json against the preset graph
 node scripts/sync-roster.mjs        # the embedded ROSTER matches roster.json
-node scripts/test-validator.mjs     # 8 mutations, each must be rejected
+node scripts/test-validator.mjs     # negative mutations, each must be rejected
 node --check client.js              # syntax
 ```
 
 `test-validator.mjs` is the reason the validators are trustworthy: it mutates a
-copy of the patch into eight broken states this bundle has actually shipped in and
+copy of the patch into twelve broken states this bundle has actually shipped in and
 asserts each is rejected. If you add a check to `validate-preset.mjs`, add a
 mutation to `test-validator.mjs`. A validator that never fails proves nothing.
 
-CI runs all of them on every push.
+CI runs preset, roster, sync, negative, governance, authoring-core, simulated host-lifecycle and syntax checks on every push.
 
 ---
 
@@ -307,7 +303,9 @@ CI runs all of them on every push.
 | `cordis.patch.yml` | The 19 presets. The host half. |
 | `client.js` | The panel. The browser half. Envelope, CSS, data path, four views. |
 | `roster.json` | Canonical agent metadata: emoji, team colour, remit, tools, spawns. |
-| `index.js` | No-op host entry. |
+| `index.js` | Host-side one-shot approval hook. |
+| `governance.js` | Pure risk classifier and approval decision builder. |
+| `docs/GOVERNANCE.md` | Approval policy, audit projection, and remaining governance limits. |
 | `scripts/validate-preset.mjs` | Structural validation of the preset graph. |
 | `scripts/validate-roster.mjs` | Roster against the preset graph. |
 | `scripts/sync-roster.mjs` | Embedded `ROSTER` against `roster.json`. |
@@ -345,10 +343,10 @@ them if the user says otherwise.
 | Question | Default | Why |
 |---|---|---|
 | **Role differentiation** | Per-role tool allowlists, starting with the obvious cuts | The measured gap is real and this is the only change that closes it. Start with: a scout loses `tool-cordis`, `tool-document`, `tool-schedule`, `present` and `tool-pwsh`; `eng-reviewer` becomes read-only (no `tool-bash`, `tool-pwsh`, `tool-fs` write); a writer loses the shell. Smallest blast radius, largest gain in clarity. Model routing is deliberately **not** bundled in — it changes cost and latency on every delegation and needs real-session testing first. |
-| **Panel layout** | Keep the four tabs | Zero new chrome, the tabs already work, and the alternative (a nested switcher or a split surface) adds a control for a problem not yet observed. If the Coordination tab's three stacked sections prove cramped, the fix is panel width, not more tabs. |
+| **Panel layout** | Keep the four tabs | Zero new chrome, the tabs already work, and the alternative (a nested switcher or a split surface) adds a control for a problem not yet observed. If the Coordination tab's four stacked sections prove cramped, the fix is panel width, not more tabs. |
 | **Roster card content** | Avatar, name, remit, and live status; tools and spawns only on expand | The remit is what makes a roster informative rather than a name list. Tools and spawns are the density cost, and they are the first thing to shed when the list grows — so they belong behind expansion rather than on every card. |
 | **Density rule** | Live expanded, everything else collapsed to one line | Already built. It answers "what is happening" without hiding "what can I ask for", and it degrades gracefully as the roster grows. |
-| **Avatars** | Keep emoji on a tinted tile | Colour already encodes the team, so the emoji only has to encode the role. Monograms would make two roles indistinguishable without reading the label; custom SVG glyphs are the most work and risk looking inconsistent. |
+| **Avatars** | Neutral monograms, no emoji chrome | The name remains legible and the visual system stays minimal; role identity is in the label, not a decorative glyph. |
 
 **One caution for whoever implements role differentiation:** every preset in this
 bundle currently has a persona row that describes its role. If tools are removed

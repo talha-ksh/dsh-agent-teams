@@ -1,9 +1,16 @@
 /**
- * Host half of the Teams flow bundle.
+ * Host policy for Agent Teams.
  *
- * The panel is entirely browser-side: it reads the Client's Session list and
- * Session-status snapshots and renders into the right Sidebar. Nothing here
- * needs a Host service, a tool, or a Session event, so the Host half is the
- * documented no-op form.
+ * Delegation remains governed by DSH's native closed allowedAgentPresets enum.
+ * This plugin only adds a fail-closed human approval window around risky tool
+ * actions; it never grants tools or expands any agent's delegation boundary.
  */
-export function apply() {}
+import { approvalDecision } from "./governance.js";
+
+export function apply(ctx) {
+  ctx.on("tools/pre-execute", async (exec, next) => {
+    const decision = approvalDecision(exec);
+    return decision ?? next();
+  });
+}
+

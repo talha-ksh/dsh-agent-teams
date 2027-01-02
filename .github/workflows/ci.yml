@@ -15,14 +15,35 @@ jobs:
         with:
           node-version: '22'
 
-      # Structural validation of the preset graph. No dependencies are installed:
-      # the validator parses the patch with its own block reader so that the
-      # bundle's `!!js` expressions are never evaluated.
       - name: Validate the preset graph
         run: node scripts/validate-preset.mjs
 
-      # Negative tests: each case mutates a copy of the patch into a state this
-      # bundle has actually shipped in, and asserts the validator rejects it. A
-      # validator that never fails proves nothing.
-      - name: Prove the validator rejects broken graphs
+      - name: Validate the roster
+        run: node scripts/validate-roster.mjs
+
+      - name: Verify embedded roster
+        run: node scripts/sync-roster.mjs
+
+      - name: Test closed delegation and role capability boundaries
         run: node scripts/test-validator.mjs
+
+      - name: Test governance and native approval decisions
+        run: node scripts/test-governance.mjs
+
+      - name: Test custom role and delegation draft rules
+        run: node scripts/test-authoring.mjs
+
+      - name: Test confirmation, configEditor writes, cancellation and reload lifecycle
+        run: node scripts/test-authoring-host.mjs
+
+      - name: Verify exact client module registration envelope
+        run: node scripts/test-client-envelope.mjs
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check client.js
+          node --check index.js
+          node --check governance.js
+          node --check authoring.js
+          node --check authoring-core.js
+          node --check roster-meta.js

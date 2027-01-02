@@ -73,3 +73,22 @@ disappeared twice during development.
   prompt policy; nothing enforces them structurally.
 - **Market-plugin compatibility with the host this bundle targets.** Only one
   competing plugin names `0.3.0-rc.5` in its own matrix.
+
+## Current branch status (2026-12-28)
+
+The original activation result above is the pre-differentiation baseline. The
+current branch passes the 19-preset closed-graph validator, roster and embedded
+roster sync, 12 negative graph/capability mutations, 13 governance policy cases,
+10 authoring-core cases, the simulated host authoring lifecycle, the client
+envelope test, and JavaScript syntax checks.
+
+The authoring host simulation verifies the native approval request shape,
+draft cancellation, configEditor insert/reconcile, embedded roster consistency,
+a separate rejected delegation request, and the one-edge approved update.
+It is not a substitute for a live DSH profile.
+
+Still unverified in a running DSH 0.3.0-rc.5 desktop profile: activation and
+native picker visibility of all 19 shipped presets after role cuts, custom
+profile-row activation after configEditor insert, the native approval card,
+the remote dynamic roster read, and the live Coordination audit projection.
+Those runtime checks remain release gates.
